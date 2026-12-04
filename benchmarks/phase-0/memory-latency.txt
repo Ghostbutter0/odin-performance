@@ -1,0 +1,90 @@
+Phase 0 Memory Latency Baseline — lat_mem_rd + likwid-bench
+Captured: 2026-05-30
+System: DDR5-6000 CL28 dual channel, 96MB L3 3D V-Cache (Ryzen 7 9800X3D)
+Command: lat_mem_rd -P 1 -N 1 256m 128  (sequential pointer chase, 128-byte stride)
+
+NOTE: Sequential pointer chasing is heavily assisted by Zen 5's hardware prefetcher.
+These numbers reflect prefetcher-assisted latency, not true random-access DRAM latency.
+True DRAM latency requires random traversal (-t flag) — add in a future session.
+Use these as phase-over-phase comparison baselines; absolute values are not authoritative.
+
+========================================
+LATENCY HIERARCHY (ns)
+========================================
+
+L1 cache       (<0.04 MB):   ~0.77 ns   — ultra-fast, fully in L1
+L1→L2 boundary (~0.05 MB):  first jump to ~2.6 ns
+L2 cache       (0.05–1 MB):  ~2.6–3.0 ns
+L3 V-Cache     (1–96 MB):    ~5.6–7.6 ns  — remarkably flat across 96MB
+Beyond L3      (96–256 MB):  ~7.6–8.3 ns  — gradual rise, prefetcher still helping
+
+Selected data points (MB : latency ns):
+  0.00049 : 0.768    ← L1
+  0.05000 : 2.645    ← L1→L2 boundary
+  0.50000 : 2.611    ← L2
+  1.00000 : 2.994    ← L2→L3 boundary
+  4.00000 : 5.570    ← mid L3
+  16.0000 : 5.676    ← mid L3
+  32.0000 : 5.812    ← mid L3
+  64.0000 : 6.825    ← mid L3
+  96.0000 : 7.599    ← L3 limit (96MB V-Cache)
+  128.000 : 8.039    ← beyond L3
+  192.000 : 8.297    ← beyond L3
+  256.000 : 8.315    ← beyond L3 (prefetcher saturated)
+
+========================================
+BANDWIDTH BASELINES (likwid-bench)
+========================================
+
+L3 bandwidth  (load_avx, 64MB,  8 threads):  522,499 MB/s  (~510 GB/s)
+DRAM bandwidth (load_avx, 256MB, 8 threads):  138,370 MB/s  (~135 GB/s)
+DRAM 1-thread  (clload,   256MB, 1 thread):    81,744 MB/s  (~80 GB/s)
+
+DDR5-6000 dual-channel theoretical peak: ~96 GB/s
+(138 GB/s DRAM result includes L3 cache contribution — 256MB / 8 threads = 32MB/thread, fits in L3)
+
+========================================
+V-CACHE INTERPRETATION
+========================================
+
+The flat L3 latency profile (5.6–7.6 ns from 1 MB to 96 MB) is the key 9800X3D
+advantage. Most gaming workloads fit entirely in the 96MB L3, meaning DRAM latency
+(which would be 60–80 ns true random access) is rarely hit. This is why X3D CPUs
+outperform higher-clocked non-X3D parts in cache-sensitive games.
+
+Phase comparison: watch for regressions in L3 latency at 4–64 MB range after THP,
+memory, or kernel tuning changes. A rise there would indicate L3 thrashing.
+
+========================================
+TRUE RANDOM-ACCESS LATENCY (lat_mem_rd -t, prefetcher bypassed)
+========================================
+
+Command: lat_mem_rd -P 1 -N 1 -t 256m 128
+
+L1 cache       (<0.04 MB):    ~0.77 ns
+L1→L2          (~0.04 MB):   jump to ~1.0 ns
+L2 cache       (0.05–0.4 MB): ~2.7 ns
+L2→L3          (~0.4 MB):    jump to ~4.0 ns
+L3 V-Cache     (0.5–32 MB):   ~4.0–22 ns  ← rises through L3 (no prefetcher assist)
+L3→DRAM cliff  (~48–64 MB):   42→64 ns    ← sharp knee, L3 saturation
+DRAM           (>64 MB):      ~80–87 ns   ← plateau, true DRAM latency
+
+Selected data points (MB : latency ns):
+  0.00049 : 0.768    ← L1
+  0.05078 : 2.726    ← L2
+  0.40625 : 4.041    ← L3 entry
+  4.00000 : 11.43    ← mid L3
+  16.0000 : 13.76    ← mid L3
+  32.0000 : 22.17    ← deep L3 (V-Cache pressure building)
+  48.0000 : 42.35    ← L3/DRAM boundary zone
+  64.0000 : 64.71    ← mostly DRAM
+  96.0000 : 82.15    ← DRAM plateau
+  128.000 : 84.61    ← DRAM
+  256.000 : 85.22    ← DRAM plateau confirmed
+
+True DRAM latency: ~85 ns at DDR5-6000 CL28 (random access, no prefetcher)
+
+V-Cache insight: The L3 plateau spans 0.5–64 MB before hitting the DRAM cliff.
+The rising latency through the L3 range (4→22 ns at 4→32 MB) is the 3D V-Cache
+stacked-die access characteristic — higher than a conventional L3 (~4 ns flat) but
+the 96MB capacity keeps most game data off DRAM entirely.

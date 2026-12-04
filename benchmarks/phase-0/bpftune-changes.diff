@@ -1,0 +1,22 @@
+20c20
+< fs.dentry-state = 53768	33007	45	0	9441	0
+---
+> fs.dentry-state = 59875	38948	45	0	10544	0
+28c28
+< fs.file-nr = 13766	0	2097152
+---
+> fs.file-nr = 13933	0	2097152
+32,33c32,33
+< fs.inode-nr = 102200	46693
+< fs.inode-state = 102200	46693	0	0	0	0	0
+---
+> fs.inode-nr = 107022	46643
+> fs.inode-state = 107022	46643	0	0	0	0	0
+122c122
+< kernel.ns_last_pid = 190543
+---
+> kernel.ns_last_pid = 190898
+160c160
+< kernel.random.uuid = 401ec5cc-e25d-4b26-96ce-32b09417d847
+---
+> kernel.random.uuid = ff0bc8cf-6c21-497a-a2ad-e646f53102cd

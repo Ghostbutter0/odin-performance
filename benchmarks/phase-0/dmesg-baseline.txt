@@ -1,0 +1,17 @@
+[    0.326338] usb: port power management may be unreliable
+[    0.729375] ata1.00: supports DRM functions and may not be fully accessible
+[    0.730213] ata1.00: supports DRM functions and may not be fully accessible
+[    1.201623] ata2.00: supports DRM functions and may not be fully accessible
+[    1.202460] ata2.00: supports DRM functions and may not be fully accessible
+[    2.352421] nvme nvme0: missing or invalid SUBNQN field.
+[    2.352422] nvme nvme1: missing or invalid SUBNQN field.
+[    6.574231] asus_wmi: failed to register LPS0 sleep handler in asus-wmi
+[    7.205711] Bluetooth: hci0: HCI Enhanced Setup Synchronous Connection command is advertised, but not supported.
+[   15.634391] NOHZ tick-stop error: local softirq work is pending, handler #200!!!
+[   15.646384] NOHZ tick-stop error: local softirq work is pending, handler #200!!!
+[   15.757077] warning: `kdeconnectd' uses wireless extensions which will stop working for Wi-Fi 7 hardware; use nl80211
+[   16.136380] NOHZ tick-stop error: local softirq work is pending, handler #10!!!
+[   16.363317] systemd-coredump[2693]: Failed to get unit, ignoring: No such device or address
+[   16.672826] nvme nvme0: using unchecked data buffer
+[   42.892574] NOHZ tick-stop error: local softirq work is pending, handler #200!!!
+[   42.892616] NOHZ tick-stop error: local softirq work is pending, handler #200!!!

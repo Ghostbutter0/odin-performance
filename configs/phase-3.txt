@@ -1,0 +1,122 @@
+Phase 3 Configuration Snapshot
+Captured: 2026-06-23
+System: Asgard — CachyOS Linux
+
+========================================
+SOFTWARE VERSIONS
+========================================
+
+Kernel:           7.1.1-2-cachyos
+Mesa (git):       26.2.0-devel (git hash: 05a6b192a5e)  [package: 26.2.0_devel.223409.05a6b192a5e-1]
+LLVM:             22.1.6-2
+Vulkan API:       1.4.350 (RADV)
+proton-cachyos-slr: 1:11.0.20260602-3
+bpftune-git:      r764.4712347-1
+cachyos-settings: 1:1.3.5-1
+LACT:             0.9.0-1.1
+
+========================================
+KERNEL BOOT PARAMETERS (active)
+========================================
+
+nowatchdog
+nvme_load=YES
+amd_iommu=on
+iommu=pt
+amdgpu.runpm=0
+amdgpu.ppfeaturemask=0xffffffff
+skew_tick=1
+rcu_nocbs=0-5,8-13
+amdgpu.lockup_timeout=10000,2000,2000,2000
+amdgpu.timeout_fatal_disable=true
+split_lock_detect=off
+
+Pending (added to grub, next reboot):
+amdgpu.dcdebugmask=0x10    ← disables PSR; fixes flip_done timed out on KWin/Wayland RDNA4
+
+========================================
+CPU
+========================================
+
+Scaling driver:   amd-pstate-epp
+amd_pstate mode:  active  (CPPC hardware-guided mode)
+Governor:         powersave
+EPP (idle):       balance_performance  (gameperf sets → performance during gaming)
+Boost:            enabled
+
+CPPC Preferred Core Rankings (stable, non-uniform = CPPC active ✓):
+  cpu0:  186    cpu1:  176    cpu2:  196    cpu3:  181
+  cpu4:  191    cpu5:  196    cpu6:  166    cpu7:  171
+  cpu8:  186    cpu9:  176    cpu10: 196    cpu11: 181
+  cpu12: 191    cpu13: 196    cpu14: 166    cpu15: 171
+  Highest-ranked (preferred): cpu2/cpu5/cpu10/cpu13 @ 196
+
+========================================
+GPU
+========================================
+
+Driver:           Mesa RADV 26.2.0-devel
+Power level:      auto
+Power cap:        304W (both idle and gaming — 374W caused thermal throttle + ring gfx timeouts)
+Power profile:    BOOTUP_DEFAULT always (3D_FULL_SCREEN too permissive — ring gfx timeouts)
+amdgpu.runpm:     0 (disabled — SMU fw/driver mismatch: driver 0x2e, fw 0x33)
+GPU BAR:          16G prefetchable (ReBAR/SAM confirmed ✓)
+
+========================================
+MEMORY
+========================================
+
+THP:              madvise  ✓ (Phase 1 — apps opt in; avoids compaction pauses)
+ASLR:             2 (full)
+Swappiness:       150  (ZRAM-tuned)
+Swap:             /dev/zram0  30.5G zstd  (no physical swap)
+
+========================================
+GAMEPERF
+========================================
+
+Source:           ~/Projects/gameperf/  (commit ce79d95)
+Installed:        /usr/local/bin/gameperf
+Sudoers:          /etc/sudoers.d/gameperf
+Steam option:     MANGOHUD_CONFIGFILE=~/.config/MangoHud/benchmark.conf mangohud gameperf %command%
+
+Managed settings (applied on game launch, restored on exit):
+  EPP:            balance_performance → performance
+  GPU power cap:  304W → 304W (no-op; infrastructure retained for Phase 3 GPU UV tuning)
+  GPU profile:    BOOTUP_DEFAULT → BOOTUP_DEFAULT (no change — 3D_FULL_SCREEN reverted)
+  bpftune:        stopped during game
+  bifrost:        slept during game
+  C-states:       C2+C3 disabled during game
+  cpuset:         system.slice → cpu6-7,14-15 | gaming.slice → cpu0-5,8-13
+  sched_poc_target_sticky: → 1
+
+========================================
+SYSTEM SERVICES
+========================================
+
+IRQBalance:               inactive  ✓
+bpftune:                  active
+plasma-foreground-booster: inactive (user service — verified by gameperf health check)
+dmemcg-booster-system:    active
+
+========================================
+KNOWN WORKAROUNDS ACTIVE
+========================================
+
+- amdgpu.runpm=0: SMU fw/driver mismatch prevents safe runtime PM
+- amdgpu.timeout_fatal_disable=true: GPU timeout does not trigger fatal reset
+- split_lock_detect=off: Unity/IL2CPP games flood split-lock exceptions → hard lockup
+- amdgpu.dcdebugmask=0x10: PSR → flip_done timeouts under KWin/Wayland (active)
+- Suspend disabled at systemd level: GPU crash on resume
+
+========================================
+BENCHMARK REFERENCE (Phase 3 base)
+========================================
+
+Game:             Cyberpunk 2077 (app 1091500)
+Settings:         2560×1440, Preset High, FSR 3 Native AA, RT off
+Route:            Fast travel H10 Atrium → exit → north Kabuki market ~90s → return
+Runs needed:      5 total (2 completed 2026-06-06/07, 3 remaining)
+
+Output dir:       ~/Projects/Performance/benchmarks/phase-3/base/
+MangoHud config:  ~/.config/MangoHud/benchmark.conf

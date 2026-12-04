@@ -1,0 +1,102 @@
+Phase 0 Baseline Configuration Snapshot
+Captured: 2026-05-30
+System: Asgard — CachyOS Linux
+
+========================================
+SOFTWARE VERSIONS
+========================================
+
+Kernel:           7.0.10-2-cachyos
+Mesa (git):       26.2.0-devel (git hash: e5e375593b)  [package: 26.2.0_devel.222167.e5e375593ba-1]
+LLVM:             22.1.5
+Vulkan API:       1.4.350 (RADV driverVersion 26.1.99)
+proton-cachyos:   11.0.20260506-2
+bpftune-git:      r754.afc3866-1
+cachyos-settings: 1.3.5-1
+LACT:             0.9.0-1.1
+
+========================================
+KERNEL BOOT PARAMETERS
+========================================
+
+nowatchdog
+nvme_load=YES
+amd_iommu=on
+iommu=pt
+amdgpu.gfxoff=0          ← stale, from last boot; grub already updated to amdgpu.runpm=0 (takes effect after reboot)
+amdgpu.ppfeaturemask=0xffffffff
+
+Configured in grub (pending reboot):
+amdgpu.runpm=0           ← replaces gfxoff=0; disables runtime PM for SMU fw/driver mismatch workaround
+amdgpu.ppfeaturemask=0xffffffff
+
+========================================
+CPU
+========================================
+
+Scaling driver:   amd-pstate-epp
+amd_pstate mode:  active  (CPPC hardware-guided mode)
+Governor:         powersave
+EPP:              balance_performance  ← Phase 3 target: performance
+Boost:            enabled
+
+CPPC Preferred Core Rankings (non-uniform = CPPC active ✓):
+  cpu0:  186    cpu1:  176    cpu2:  196    cpu3:  181
+  cpu4:  191    cpu5:  196    cpu6:  166    cpu7:  171
+  cpu8:  186    cpu9:  176    cpu10: 196    cpu11: 181
+  cpu12: 191    cpu13: 196    cpu14: 166    cpu15: 171
+  Highest-ranked (preferred): cpu2/cpu5/cpu10/cpu13 @ 196
+
+========================================
+GPU
+========================================
+
+Driver:           Mesa RADV (radv)
+GPU BAR:          16G prefetchable  ← ReBAR/SAM confirmed ✓
+GPU power level:  auto
+amdgpu.gfxoff:    0 (disabled via boot param — SMU workaround)
+FCLK at idle:     815 MHz (level 1 of 3)
+FCLK max avail:   2400 MHz  ← verify reaches max under load
+
+========================================
+MEMORY
+========================================
+
+THP:              always  ← Phase 1 target: madvise
+ASLR:             2 (full)
+Swappiness:       150  (ZRAM-tuned, CachyOS default)
+Swap:             /dev/zram0  30.5G zstd  (no physical swap)
+
+========================================
+SYSTEM SERVICES
+========================================
+
+IRQBalance:       inactive  ✓ (good for gaming)
+bpftune:          active  (must stop before base bench runs)
+plasma-foreground-booster: passive, leave alone
+dmemcg-booster:   passive, leave alone
+
+========================================
+BENCHMARK REFERENCE
+========================================
+
+Game:             Cyberpunk 2077 (app 1091500)
+Settings:         2560×1440, Preset High, FSR 3 Native AA, RT off
+Route:            Fast travel H10 Atrium → exit → north Kabuki market ~90s → return
+
+MangoHud profile: ~/.config/MangoHud/benchmark.conf
+Run command:      MANGOHUD_CONFIGFILE=~/.config/MangoHud/benchmark.conf \
+                  MANGOHUD_OUTPUT=benchmarks/phase-N/base/run-N.csv \
+                  mangohud %command%
+
+========================================
+PENDING VERIFICATION (Phase 0 checklist)
+========================================
+
+[ ] FCLK reaches 2400 MHz under sustained GPU+CPU load
+[ ] futex_waitv (fsync) active — verify via proton log or /proc/kallsyms
+[x] fTPM present ([1022:1649] AMD PSP at 0e:00.2), no stutter events in dmesg ✓
+[ ] Memory latency baseline (likwid-bench)
+[ ] Thermal headroom (stress-ng + LACT)
+[x] dmesg errors/warnings: no PCIe AER errors, no SMU errors; SMU fw mismatch (0x2e/0x33) confirmed/documented ✓
+[ ] cachyos-settings audit complete

@@ -1,0 +1,71 @@
+Phase 0 Thermal Baseline
+Captured: 2026-05-30
+Standard condition: idle 5 min before test, LACT fan curve active, no bifrost containers
+
+========================================
+CPU — stress-ng --cpu 8 --timeout 300s (all 8 cores, 5 minutes)
+========================================
+
+Sensor source: hwmon4 (k10temp)
+  Tctl  = temp1_input  (package control temp, includes ~10°C offset from Tdie)
+  Tccd1 = temp3_input  (CCD1 die temp)
+
+Readings (10s interval):
+  10s:  71.6°C Tctl
+  20s:  72.0°C
+  30s:  71.5°C
+  ...
+  200s: 73.0°C  ← peak
+  210s: 73.0°C  ← peak
+
+Peak Tctl:  73.0°C
+Peak Tccd1: not sampled (wrong file used — temp3, not temp2; re-run if needed)
+
+Throttle threshold: ~95°C Tctl
+Headroom: ~22°C before throttle — excellent
+Fan curve (LACT): 60°C → 75%, 70°C → 100%
+
+Note: Tctl includes a ~10°C offset. Actual die temp (Tdie) is approximately 63°C peak.
+This is very healthy for sustained all-core load on 9800X3D.
+
+========================================
+GPU — glmark2 --fullscreen (~3 minutes)
+========================================
+
+Sensor source: hwmon2 (amdgpu) — RX 9070 XT (Navi 48)
+  Edge     = temp1_input  (board/edge temp)
+  Junction = temp2_input  (hotspot — primary safety metric)
+  Mem      = temp3_input  (GDDR6 memory)
+
+Readings (10s interval):
+  10s:   Edge 31°C  Junction 48°C  Mem 62°C
+  20s:   Edge 36°C  Junction 52°C  Mem 64°C
+  30s:   Edge 38°C  Junction 56°C  Mem 66°C
+  60s:   Edge 41°C  Junction 59°C  Mem 70°C
+  90s:   Edge 43°C  Junction 62°C  Mem 72°C
+  130s:  Edge 44°C  Junction 65°C  Mem 74°C
+  140s:  Edge 46°C  Junction 71°C  Mem 74°C
+  170s:  Edge 46°C  Junction 76°C  Mem 74°C  ← peak
+
+Peak Edge:     46°C
+Peak Junction: 76°C   (thermal limit: 110°C)
+Peak Mem:      74°C   (thermal limit: ~95°C)
+
+Headroom: 34°C before junction limit — excellent
+GPU power cap: 304W (max 374W, 70W headroom)
+Note: glmark2 is a light synthetic load. CP2077 at 1440p High will push harder.
+Expect junction 80–95°C range under actual gaming load.
+
+========================================
+SUMMARY
+========================================
+
+| Component | Peak Temp | Limit  | Headroom | Status  |
+|---|---|---|---|---|
+| CPU Tctl  | 73°C      | ~95°C  | ~22°C    | Healthy |
+| GPU Edge  | 46°C      | —      | —        | Healthy |
+| GPU Junc  | 76°C      | 110°C  | 34°C     | Healthy |
+| GPU Mem   | 74°C      | ~95°C  | ~21°C    | Healthy |
+
+No thermal throttling risk under current load. GPU undervolting (Phase 1) may reduce
+junction temps by 5–15°C under gaming load, increasing headroom further.

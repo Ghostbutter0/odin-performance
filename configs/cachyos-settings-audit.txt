@@ -1,0 +1,130 @@
+cachyos-settings 1.3.5 Audit
+Captured: 2026-05-30
+Purpose: Document all distro-level tunables before Phase 1-3 changes begin.
+         Do not duplicate these in manual tuning — override intentionally or leave alone.
+
+========================================
+SYSCTL — /usr/lib/sysctl.d/70-cachyos-settings.conf
+========================================
+
+vm.swappiness          = 100 in sysctl.conf, but overridden to 150 by zram udev rule at boot
+                         (150 is optimal for ZRAM: prefers compressing anonymous pages over
+                          evicting page cache, which would be expensive to reload from disk)
+vm.vfs_cache_pressure  = 50  (kernel less aggressive about reclaiming VFS/dentry cache)
+vm.dirty_bytes         = 268435456  (256 MB — start writing dirty pages at this threshold)
+vm.dirty_background_bytes = 67108864  (64 MB — background flush starts here)
+vm.dirty_writeback_centisecs = 1500  (15s flush interval — lazy writeback for SSDs)
+vm.page-cluster        = 0  (no readahead on swap; optimal for ZRAM)
+kernel.nmi_watchdog    = 0  (redundant with nowatchdog boot param, no conflict)
+kernel.unprivileged_userns_clone = 1
+kernel.printk          = 3 3 3 3
+kernel.kptr_restrict   = 2
+net.core.netdev_max_backlog = 4096
+fs.file-max            = 2097152
+
+========================================
+TRANSPARENT HUGE PAGES
+========================================
+
+/usr/lib/tmpfiles.d/thp.conf:
+  /sys/kernel/mm/transparent_hugepage/defrag = defer+madvise
+  (set at boot via tmpfiles — applies regardless of THP enabled mode)
+
+/usr/lib/tmpfiles.d/thp-shrinker.conf:
+  /sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none = 409
+  (split any THP with >80% zero pages — reduces memory pressure from THP=always)
+
+Current runtime state: enabled=always, defrag=defer+madvise, max_ptes_none=409
+
+Phase 1 interaction: We plan to change enabled=always → madvise.
+  - thp.conf will still set defrag=defer+madvise at boot (compatible, no conflict)
+  - thp-shrinker at 409 becomes largely irrelevant with madvise (THPs only given
+    to memory that explicitly requests them, so zero-page THPs don't accumulate)
+  - Override: write enabled=madvise to sysfs at session start (gamePerf or sysctl)
+
+========================================
+IO SCHEDULERS — /usr/lib/udev/rules.d/60-ioschedulers.rules
+========================================
+
+NVMe SSD  → kyber      (already active — matches our documented baseline ✓)
+SATA SSD  → mq-deadline
+SATA HDD  → bfq
+
+Phase 1 interaction: Btrfs mount option tuning does not touch scheduler. No conflict.
+                     Do not change NVMe scheduler — kyber is already correct.
+
+========================================
+ZRAM — /usr/lib/udev/rules.d/30-zram.rules + zram-generator.conf
+========================================
+
+zram-generator.conf:
+  Size: ram (30.5 GB), compression: zstd, swap-priority: 100
+
+zram udev rule (on ZRAM init):
+  vm.swappiness = 150  ← this overrides sysctl.conf's 100
+  zswap disabled (echo N > /sys/module/zswap/parameters/enabled)
+
+========================================
+KERNEL MODULE — ntsync
+========================================
+
+/usr/lib/modules-load.d/ntsync.conf: loads ntsync module at boot
+ntsync = NT synchronization kernel driver — used by Proton/Wine for low-latency
+         Windows sync primitive emulation. Already active. No action needed.
+
+========================================
+HARDWARE / UDEV
+========================================
+
+SATA power:  link_power_management_policy = max_performance  ✓
+Audio PM:    snd_hda_intel power_save = 0 when on AC power   ✓
+CPU DMA:     /dev/cpu_dma_latency accessible to audio group (allows RT audio to
+             prevent deep CPU sleep)
+
+amdgpu modprobe: si_support=1, cik_support=1 (for old GCN — irrelevant for RDNA4)
+
+========================================
+SYSTEMD LIMITS
+========================================
+
+System DefaultLimitNOFILE: 2048:2097152
+User DefaultLimitNOFILE:   1024:1048576
+DefaultTimeoutStartSec: 15s, DefaultTimeoutStopSec: 10s
+@audio rtprio: 99
+
+========================================
+PHASE 1-3 CONFLICT SUMMARY
+========================================
+
+| Tuning Area            | Phase | cachyos-settings manages? | Action |
+|---|---|---|---|
+| THP enabled            | 1     | No (sets defrag, not enabled) | Safe to change enabled |
+| Btrfs mount options    | 1     | No                            | Safe |
+| Readahead              | 1     | No                            | Safe |
+| IO scheduler (NVMe)    | 1     | Yes — kyber via udev          | Already optimal, don't change |
+| GPU undervolting       | 1     | No                            | Safe |
+| EPP / governor         | 3     | No                            | Safe |
+| IRQ threading          | 3     | No                            | Safe |
+| C-state limiting       | 3     | No                            | Safe |
+| vm.dirty_bytes         | 3     | Yes — 256MB/64MB              | Override intentionally if tuning |
+| Static hugepages       | 3     | No                            | Safe |
+| CPU mitigations        | 1     | No                            | Safe |
+| DXVK/VKD3D flags       | 1     | No                            | Safe |
+| RADV_PERFTEST          | 1     | No                            | Safe |
+
+========================================
+NOT MANAGED BY cachyos-settings (safe to tune freely)
+========================================
+
+- CPU EPP, governor, C-states
+- GPU power cap, undervolting, memory clock floor
+- IRQ affinity, threadirqs
+- Btrfs mount options
+- PipeWire quantum / latency
+- USB HID polling rate
+- Mitigations boot param
+- DXVK state cache, async, VKD3D-Proton flags
+- RADV_PERFTEST
+- gamescope / compositor settings
+- Static hugepages (vm.nr_hugepages)
+- BORE scheduler params (sched_*)

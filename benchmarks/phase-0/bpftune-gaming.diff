@@ -1,0 +1,36 @@
+20c20
+< fs.dentry-state = 53768	33007	45	0	9441	0
+---
+> fs.dentry-state = 84545	58022	45	0	15935	0
+28c28
+< fs.file-nr = 13766	0	2097152
+---
+> fs.file-nr = 20706	0	2097152
+32,33c32,33
+< fs.inode-nr = 102200	46693
+< fs.inode-state = 102200	46693	0	0	0	0	0
+---
+> fs.inode-nr = 99022	24311
+> fs.inode-state = 99022	24311	0	0	0	0	0
+56,57c56,57
+< fs.quota.cache_hits = 41257
+< fs.quota.drops = 41171
+---
+> fs.quota.cache_hits = 47671
+> fs.quota.drops = 47251
+59c59
+< fs.quota.lookups = 41259
+---
+> fs.quota.lookups = 47673
+122c122
+< kernel.ns_last_pid = 190543
+---
+> kernel.ns_last_pid = 203496
+160c160
+< kernel.random.uuid = 401ec5cc-e25d-4b26-96ce-32b09417d847
+---
+> kernel.random.uuid = 01430d16-2c39-4053-b729-60002a4a4fb2
+1148c1148
+< net.ipv4.tcp_rmem = 4096	131072	33554432
+---
+> net.ipv4.tcp_rmem = 4096	131072	41943040
